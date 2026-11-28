@@ -145,6 +145,11 @@ describe('real tools behind a TLS-inspecting server', { skip: (!hasProgram('open
         return;
       }
       assert.equal(before.outcome, 'certificate', `${id} before: ${before.summary}\n${before.output ?? ''}`);
+      const status = await doctor.status(id);
+      if (!status.pending.length && status.manual.length) {
+        t.skip(`${id} only trusts the operating system store, which needs administrator rights: ${status.notes.join(' ')}`);
+        return;
+      }
       await doctor.apply(id);
       try {
         const afterApply = await doctor.test(id);

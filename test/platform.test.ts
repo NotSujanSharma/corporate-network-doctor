@@ -9,6 +9,7 @@ import { normaliseProxy, parseGsettings, parseScutil, parseWindowsInternetSettin
 import { readSystemStore } from '../src/systemStore';
 import { classify } from '../src/testing';
 import { javaToolOptions } from '../src/tools/java';
+import { schannelOnly } from '../src/tools/system';
 import { fakePlatform, fixture, tempHome } from './helpers';
 
 test('Windows: programs are found with PATHEXT, and extensionless scripts are skipped', () => {
@@ -41,6 +42,8 @@ test('test output is classified the way people read it', () => {
     "pip: Could not fetch URL https://pypi.org/simple/six/: There was a problem confirming the ssl certificate: HTTPSConnectionPool(host='pypi.org', port=443): Max retries exceeded (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1006)')))",
     "fatal: unable to access 'https://github.com/x/y.git/': SSL certificate problem: self-signed certificate in certificate chain",
     "fatal: unable to access 'https://github.com/x/y.git/': server certificate verification failed. CAfile: none CRLfile: none",
+    "fatal: unable to access 'https://github.com/x/y.git/': SSL certificate verification failed: certificate signer not trusted. (CAfile: /etc/ssl/certs/ca-certificates.crt CRLfile: none)",
+    "pip: SSLError(SSLCertVerificationError('“pypi.org” certificate is not trusted'))",
     'Error: Get "https://adb-1.azuredatabricks.net/api/2.0/preview/scim/v2/Me": tls: failed to verify certificate: x509: certificate signed by unknown authority',
     'javax.net.ssl.SSLHandshakeException: PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target',
     'curl: (60) SSL certificate problem: unable to get local issuer certificate',
@@ -63,6 +66,12 @@ test('test output is classified the way people read it', () => {
     'trusted',
     'an answer from the server proves TLS worked',
   );
+});
+
+test("Windows' own curl (Schannel only) is told apart from curl builds that read CURL_CA_BUNDLE", () => {
+  assert.equal(schannelOnly('curl 8.9.1 (Windows) libcurl/8.9.1 Schannel zlib/1.3 WinIDN'), true);
+  assert.equal(schannelOnly('curl 8.11.0 (x86_64-w64-mingw32) libcurl/8.11.0 OpenSSL/3.2.3 (Schannel) zlib/1.3.1 brotli/1.1.0'), false, "Git for Windows' curl defaults to OpenSSL");
+  assert.equal(schannelOnly('curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13'), false);
 });
 
 test('Windows proxy settings, including per-scheme servers and PAC', () => {

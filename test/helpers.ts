@@ -34,7 +34,7 @@ export function makePki(): Pki {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'cnd-pki-'));
   const run = (...args: string[]) => execFileSync('openssl', args, { cwd: dir, stdio: 'ignore' });
   writeFileSync(path.join(dir, 'ca.ext'), 'basicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\n');
-  writeFileSync(path.join(dir, 'leaf.ext'), 'basicConstraints=CA:FALSE\nsubjectAltName=DNS:localhost,IP:127.0.0.1\nauthorityKeyIdentifier=keyid\n');
+  writeFileSync(path.join(dir, 'leaf.ext'), 'basicConstraints=CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:localhost,IP:127.0.0.1,IP:::1\nauthorityKeyIdentifier=keyid\n');
   run('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'root.key', '-out', 'root.pem', '-days', '3', '-subj', '/O=Zscaler Inc./CN=Zscaler Root CA (test)', '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign,cRLSign');
   run('req', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'int.key', '-out', 'int.csr', '-subj', '/O=Zscaler Inc./CN=Zscaler Intermediate Root CA (test)');
   run('x509', '-req', '-in', 'int.csr', '-CA', 'root.pem', '-CAkey', 'root.key', '-CAcreateserial', '-out', 'int.pem', '-days', '3', '-extfile', 'ca.ext');
@@ -53,7 +53,7 @@ export function makePki(): Pki {
 
 /** An HTTPS server on localhost that answers everything, as an inspecting proxy would sit in front of npm or PyPI. */
 export async function startServer(pki: Pki): Promise<{ url: string; port: number; close: () => Promise<void> }> {
-  const server: Server = createServer({ key: pki.serverKey, cert: pki.serverChain }, (req, res) => {
+  const handler: Parameters<typeof createServer>[1] = (req, res) => {
     if (req.url?.startsWith('/-/ping')) {
       res.writeHead(200, { 'content-type': 'application/json' }).end('{}');
     } else if (req.method === 'HEAD' || req.url === '/' || req.url?.startsWith('/maven2')) {
@@ -61,13 +61,27 @@ export async function startServer(pki: Pki): Promise<{ url: string; port: number
     } else {
       res.writeHead(404, { 'content-type': 'text/plain' }).end('not here');
     }
+  };
+  const options = { key: pki.serverKey, cert: pki.serverChain };
+  const v4: Server = createServer(options, handler);
+  await new Promise<void>((resolve) => v4.listen(0, '127.0.0.1', resolve));
+  const port = (v4.address() as AddressInfo).port;
+  // "localhost" is ::1 first on some systems, and not every tool falls back to 127.0.0.1 (wget).
+  const v6: Server = createServer(options, handler);
+  const hasV6 = await new Promise<boolean>((resolve) => {
+    v6.once('error', () => resolve(false));
+    v6.listen(port, '::1', () => resolve(true));
   });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const port = (server.address() as AddressInfo).port;
+  const close = (s: Server) => new Promise<void>((resolve) => s.close(() => resolve()));
   return {
     url: `https://localhost:${port}/`,
     port,
-    close: () => new Promise((resolve) => server.close(() => resolve())),
+    close: async () => {
+      await close(v4);
+      if (hasV6) {
+        await close(v6);
+      }
+    },
   };
 }
 

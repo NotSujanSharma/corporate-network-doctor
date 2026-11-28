@@ -47,16 +47,28 @@ function curlrcPath(ctx: ToolContext): string {
   return ctx.p.os === 'win32' ? path.join(ctx.p.env.APPDATA || ctx.p.home, '_curlrc') : path.join(ctx.p.home, '.curlrc');
 }
 
+/** curl built only with Schannel (Windows' own curl.exe) ignores CURL_CA_BUNDLE and trusts only the Windows store. */
+export function schannelOnly(version: string): boolean {
+  return /schannel/i.test(version) && !/openssl|libressl|boringssl|wolfssl|gnutls|mbedtls|rustls/i.test(version);
+}
+
 export const curl: Tool = {
   id: 'curl',
   label: 'curl',
-  description: 'curl (CURL_CA_BUNDLE)',
-  detect: (ctx) => detectProgram(ctx, 'curl'),
-  desired: async (ctx) => [{ setting: new EnvSetting(ctx.p, 'CURL_CA_BUNDLE'), value: ctx.bundle, why: 'curl uses this file instead of its built-in roots.' }],
-  notes: async (ctx) =>
-    /^\s*(-k|--?insecure)\b/m.test(readText(curlrcPath(ctx)) ?? '')
-      ? [`${curlrcPath(ctx)} turns certificate checks off (insecure). Remove that line once curl works without it.`]
-      : [],
+  description: 'curl (CURL_CA_BUNDLE, or the Windows store for Windows\' own curl)',
+  detect: async (ctx) => {
+    const d = await detectProgram(ctx, 'curl');
+    return d.installed ? { ...d, facts: { schannel: schannelOnly(d.version ?? '') ? 'only' : '' } } : d;
+  },
+  desired: async (ctx, d) =>
+    d.facts?.schannel ? [] : [{ setting: new EnvSetting(ctx.p, 'CURL_CA_BUNDLE'), value: ctx.bundle, why: 'curl uses this file instead of its built-in roots.' }],
+  manual: (ctx, d) => (d.facts?.schannel && !ctx.corporateInOsStore ? osStoreSteps(ctx) : []),
+  notes: async (ctx, d) => [
+    ...(d.facts?.schannel
+      ? [`This curl (${d.path}) uses the Windows certificate store and ignores CURL_CA_BUNDLE${ctx.corporateInOsStore ? ', and the store has the corporate root.' : ': add the corporate root to the store.'}`]
+      : []),
+    ...(/^\s*(-k|--?insecure)\b/m.test(readText(curlrcPath(ctx)) ?? '') ? [`${curlrcPath(ctx)} turns certificate checks off (insecure). Remove that line once curl works without it.`] : []),
+  ],
   test: (ctx) => runTest(ctx, 'curl', ['--silent', '--show-error', '--head', '--max-time', '30', '--output', ctx.p.os === 'win32' ? 'NUL' : '/dev/null', target(ctx, 'https://pypi.org/simple/')]),
 };
 

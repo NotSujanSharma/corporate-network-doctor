@@ -24,7 +24,7 @@ const CERTIFICATE_ERRORS = [
   /x509: certificate signed by unknown authority/i,
   /certificate is not trusted|tls: failed to verify certificate/i,
   /SSL certificate problem/i,
-  /server certificate verification failed/i, // git built with GnuTLS (Debian, Ubuntu)
+  /certificate verification failed|certificate signer not trusted/i, // git built with GnuTLS (Debian, Ubuntu)
   /PKIX path building failed|unable to find valid certification path/i,
   /SEC_E_UNTRUSTED_ROOT|CERT_TRUST_|the certificate chain was issued by an authority that is not trusted/i,
   /schannel: .*(certificate|CRYPT_E)/i,
