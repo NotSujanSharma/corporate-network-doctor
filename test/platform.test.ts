@@ -49,6 +49,7 @@ test('test output is classified the way people read it', () => {
     'curl: (60) SSL certificate problem: unable to get local issuer certificate',
     'curl: (60) schannel: SEC_E_UNTRUSTED_ROOT (0x80090325) - The certificate chain was issued by an authority that is not trusted.',
     'error: Request failed after 3 retries\n  Caused by: invalid peer certificate: UnknownIssuer',
+    "ERROR: The certificate of ‘pypi.org’ is not trusted.\nERROR: The certificate of ‘pypi.org’ doesn't have a known issuer.",
     "ERROR: cannot verify pypi.org's certificate, issued by 'CN=Zscaler Intermediate Root CA': Unable to locally verify the issuer's authority.",
     "SSL validation failed for https://s3.amazonaws.com [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed",
   ];

@@ -31,7 +31,8 @@ const CERTIFICATE_ERRORS = [
   /SSLError|SSLCertVerificationError/,
   /problem confirming the ssl certificate/i, // pip
   /invalid peer certificate/i, // rustls (uv)
-  /cannot verify .*certificate|unable to locally verify the issuer/i, // wget
+  /cannot verify .*certificate|unable to locally verify the issuer/i, // wget (OpenSSL)
+  /the certificate of .* is not trusted|doesn't have a known issuer/i, // wget (GnuTLS)
   /certificate has expired|CERT_HAS_EXPIRED/i,
 ];
 
