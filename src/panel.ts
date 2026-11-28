@@ -95,13 +95,14 @@ export class DoctorPanel implements vscode.Disposable {
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}'; img-src ${webview.cspSource};">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; font-src ${webview.cspSource}; script-src 'nonce-${nonce}'; img-src ${webview.cspSource};">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="${media('codicons/codicon.css')}">
 <link rel="stylesheet" href="${media('panel.css')}">
 <title>Network Doctor</title>
 </head>
 <body>
-<main id="app"><p class="muted">Loading…</p></main>
+<main id="app"><p class="loading"><span class="codicon codicon-loading codicon-modifier-spin"></span> Loading…</p></main>
 <script nonce="${nonce}" src="${media('panel.js')}"></script>
 </body>
 </html>`;

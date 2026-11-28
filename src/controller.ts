@@ -5,7 +5,7 @@ import { describeCert } from './certs';
 import { Doctor, NotReadyError, PROXY_ID, ToolRow } from './doctor';
 import { PlannedEdit } from './engine';
 import { HostCheck } from './inspect';
-import { Log } from './log';
+import { Log, redact } from './log';
 import { createPlatform, tildify } from './platform';
 import { distinctProxies, normaliseProxy, ProxySource, redactProxy } from './proxy';
 import { SettingsAccess } from './settings';
@@ -57,26 +57,34 @@ export interface ToolRowView {
   description: string;
   installed: boolean;
   version?: string;
-  pending: string[];
-  manual: string[];
+  /** Changes still needed, with the value now and the value it will get. */
+  pending: Array<{ label: string; before?: string; after?: string }>;
+  /** Steps that need administrator rights, with their commands. */
+  manual: Array<{ title: string; commands: string[] }>;
   notes: string[];
   applied: boolean;
   test?: TestResult;
 }
 
 function rowView(row: ToolRow): ToolRowView {
+  const show = (v: string | undefined) => (v === undefined ? undefined : (redactProxy(v) ?? v));
   return {
     id: row.id,
     label: row.label,
     description: row.description,
     installed: row.detection.installed,
     version: row.detection.version,
-    pending: row.pending.filter((e) => !e.claimOnly).map((e) => e.setting.label),
-    manual: row.manual.map((m) => m.title),
+    pending: row.pending.filter((e) => !e.claimOnly).map((e) => ({ label: e.setting.label, before: show('current' in e ? e.current : e.before), after: show(e.after) })),
+    manual: row.manual.map((m) => ({ title: m.title, commands: m.commands })),
     notes: row.notes,
     applied: row.applied,
-    test: row.test,
+    test: row.test && testView(row.test),
   };
+}
+
+/** The end of a test's output, without passwords, for the panel. */
+function testView(result: TestResult): TestResult {
+  return { ...result, output: result.output && redact(result.output.split(/\r?\n/).slice(-40).join('\n')) };
 }
 
 /** The UI flows: confirmations, previews, progress, and keeping the panel's state current. */
@@ -432,7 +440,7 @@ export class Controller implements vscode.Disposable {
         await this.doctor.testAll((id, result) => {
           this.logTest(id, result);
           progress.report({ message: `${++done} of ${TOOLS.length}`, increment: 100 / TOOLS.length });
-          const tools = this.state.tools?.map((t) => (t.id === id ? { ...t, test: result } : t));
+          const tools = this.state.tools?.map((t) => (t.id === id ? { ...t, test: testView(result) } : t));
           this.update({ tools });
         });
       });

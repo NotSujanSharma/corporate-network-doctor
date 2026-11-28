@@ -92,4 +92,4 @@ Steps that need administrator rights (adding the root to the operating system st
 
 ## License
 
-MIT
+MIT. The panel uses [Codicons](https://github.com/microsoft/vscode-codicons) by Microsoft, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
