@@ -1,0 +1,129 @@
+{
+  "name": "corporate-network-doctor",
+  "displayName": "Corporate Network Doctor",
+  "description": "Fix \"unable to get local issuer certificate\" on networks that inspect TLS (Zscaler, Netskope, Cisco Umbrella, Palo Alto): find your company's root certificate and set it up for npm, pip, git, Node, Python, Java, Docker, cloud CLIs and VS Code, with previews and undo. Never turns certificate checks off.",
+  "version": "0.1.0",
+  "publisher": "notsujansharma",
+  "license": "MIT",
+  "private": true,
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/NotSujanSharma/corporate-network-doctor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/NotSujanSharma/corporate-network-doctor/issues"
+  },
+  "homepage": "https://github.com/NotSujanSharma/corporate-network-doctor#readme",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "certificate",
+    "zscaler",
+    "netskope",
+    "proxy",
+    "ssl",
+    "tls",
+    "ca",
+    "unable to get local issuer certificate",
+    "self-signed certificate in certificate chain",
+    "npm",
+    "pip",
+    "git"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "networkDoctor.open",
+        "title": "Open Network Doctor",
+        "category": "Network Doctor",
+        "icon": "$(pulse)"
+      },
+      {
+        "command": "networkDoctor.checkNetwork",
+        "title": "Check for TLS Inspection",
+        "category": "Network Doctor"
+      },
+      {
+        "command": "networkDoctor.chooseCertificate",
+        "title": "Set Up Corporate Root Certificate",
+        "category": "Network Doctor"
+      },
+      {
+        "command": "networkDoctor.rebuildBundle",
+        "title": "Rebuild Certificate Bundle",
+        "category": "Network Doctor"
+      },
+      {
+        "command": "networkDoctor.testAll",
+        "title": "Test All Tools",
+        "category": "Network Doctor"
+      },
+      {
+        "command": "networkDoctor.undoAll",
+        "title": "Undo All Changes",
+        "category": "Network Doctor"
+      },
+      {
+        "command": "networkDoctor.showLog",
+        "title": "Show Log",
+        "category": "Network Doctor"
+      }
+    ],
+    "configuration": {
+      "title": "Corporate Network Doctor",
+      "properties": {
+        "networkDoctor.hosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "registry.npmjs.org",
+            "pypi.org",
+            "files.pythonhosted.org",
+            "github.com",
+            "repo.maven.apache.org",
+            "registry-1.docker.io",
+            "marketplace.visualstudio.com",
+            "login.microsoftonline.com"
+          ],
+          "markdownDescription": "Servers to connect to when checking for TLS inspection. Use `host` or `host:port`.",
+          "scope": "application"
+        },
+        "networkDoctor.commandTimeoutSeconds": {
+          "type": "number",
+          "default": 45,
+          "minimum": 5,
+          "maximum": 600,
+          "description": "How long a tool test (for example npm ping or git ls-remote) may run before it is stopped.",
+          "scope": "application"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc -p . --noEmit",
+    "pretest": "tsc -p tsconfig.test.json",
+    "test": "node --test \"out/test/*.test.js\"",
+    "test:vscode": "npm run build && tsc -p tsconfig.test.json && node out/test/vscode/run.js",
+    "package": "npm run typecheck && vsce package --no-dependencies",
+    "vscode:prepublish": "node esbuild.mjs --production",
+    "vsce:publish": "vsce publish --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/vscode": "1.95.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  }
+}

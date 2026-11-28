@@ -1,0 +1,35 @@
+# Runs the tests on Linux, Windows and macOS, including the end-to-end tests that put the real
+# tools installed on each runner (Node, npm, Python, pip, uv, git, curl, Java...) behind a
+# local TLS-inspecting server. On Windows those tests set real user environment variables,
+# which is why they only run on CI there.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: astral-sh/setup-uv@v6
+
+      - run: npm ci
+
+      - run: npm run typecheck
+
+      - run: npm test
